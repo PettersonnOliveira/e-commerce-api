@@ -12,7 +12,9 @@ import com.portfolio.e_commerceAPI.repositories.OrderItemRepository;
 import com.portfolio.e_commerceAPI.repositories.OrderRepository;
 import com.portfolio.e_commerceAPI.repositories.ProductRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -27,12 +29,14 @@ public class OrderItemService {
         this.productRepository = productRepository;
     }
 
+    @Transactional
     public OrderItemResponseDTO create(OrderItemRequestDTO inputData, Long orderId) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado"));
         return create(inputData, order);
     }
 
+    @Transactional
     public OrderItemResponseDTO create(OrderItemRequestDTO inputData, Order order) {
         Long productId = inputData.productId();
         Product product = productRepository.findById(productId)
@@ -58,17 +62,20 @@ public class OrderItemService {
         return new OrderItemResponseDTO(orderItemSalvo);
     }
 
+    @Transactional(readOnly = true)
     public List<OrderItemResponseDTO> listAll(){
         List<OrderItem> orderItens = orderItemRepository.findAll();
         return orderItens.stream()
                 .map(OrderItemResponseDTO::new)
                 .toList();
     }
+    @Transactional(readOnly = true)
     public OrderItemResponseDTO findById(Long id){
         OrderItem orderItem = orderItemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("OrderItem não encontrado"));
         return new OrderItemResponseDTO(orderItem);
     }
+    @Transactional
     public OrderItemResponseDTO update(Long id, OrderItemUpdateDTO inputData){
         OrderItem orderItem = orderItemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("OrderItem não encontrado"));
@@ -86,6 +93,7 @@ public class OrderItemService {
 
         return new OrderItemResponseDTO(orderItemAtualizada);
     }
+    @Transactional
     public void delete(Long id){
         OrderItem orderItem = orderItemRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("OrderItem não encontrado"));

@@ -3,6 +3,7 @@ package com.portfolio.e_commerceAPI.entities;
 import com.portfolio.e_commerceAPI.entities.enums.OrderStatus;
 import jakarta.persistence.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,10 +89,10 @@ public class Order {
         this.items = items;
     }
 
-    public Double getTotal() {
+    public BigDecimal getTotal() {
         return items.stream()
-                .mapToDouble(item -> item.getQuantity() * item.getPrice())
-                .sum();
+                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     @Override

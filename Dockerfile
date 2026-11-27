@@ -1,15 +1,30 @@
+# syntax=docker/dockerfile:1
+
+# ---------- Build ----------
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
+WORKDIR /app
+
+COPY pom.xml .
+COPY src ./src
+
+RUN mvn clean package -DskipTests -B
+
+# ---------- Runtime ----------
 FROM eclipse-temurin:21-jre-alpine
 
-# Criar usuario e grupo de sistema nao-root para seguranca de producao
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 WORKDIR /app
 
-# Copiar o binario compilado e atribuir permissao ao usuario spring
-COPY --chown=spring:spring target/e-commerceAPI-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build /app/target/*.jar /app/app.jar
 
-USER spring:spring
+USER appuser:appgroup
+
+ENV SPRING_PROFILES_ACTIVE=prod
 
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD wget -qO- http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["java", "-Xmx384m", "-XX:+UseSerialGC", "-jar", "app.jar"]

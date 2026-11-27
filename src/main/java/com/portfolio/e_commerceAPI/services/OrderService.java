@@ -16,6 +16,7 @@ import com.portfolio.e_commerceAPI.repositories.CartRepository;
 import com.portfolio.e_commerceAPI.repositories.OrderRepository;
 import com.portfolio.e_commerceAPI.repositories.ProductRepository;
 import com.portfolio.e_commerceAPI.repositories.UserRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -135,18 +136,13 @@ public class OrderService {
             boolean isAdmin
     ) {
 
-        Order order;
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Pedido não encontrado")
+                );
 
-        if (isAdmin) {
-            order = orderRepository.findById(orderId)
-                    .orElseThrow(() ->
-                            new ResourceNotFoundException("Pedido não encontrado")
-                    );
-        } else {
-            order = orderRepository.findByIdAndUserId(orderId, userId)
-                    .orElseThrow(() ->
-                            new ResourceNotFoundException("Pedido não encontrado")
-                    );
+        if (!isAdmin && !order.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("Acesso negado ao pedido");
         }
 
         return new OrderResponseDTO(order);

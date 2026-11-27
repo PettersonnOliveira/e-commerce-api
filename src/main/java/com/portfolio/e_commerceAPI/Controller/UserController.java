@@ -26,12 +26,6 @@ public class UserController {
         this.userService = userService;
     }
 
-    @PostMapping("/register")
-    public ResponseEntity<UserResponseDTO> register(@RequestBody @Valid UserRequestDTO inputData) {
-        UserResponseDTO userResponseDTO = userService.create(inputData);
-        return ResponseEntity.status(HttpStatus.CREATED).body(userResponseDTO);
-    }
-
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponseDTO> create(@RequestBody @Valid UserRequestDTO inputData) {

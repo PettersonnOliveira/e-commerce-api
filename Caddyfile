@@ -1,5 +1,5 @@
 # Proxy reverso com HTTPS automático via Let's Encrypt
-# Domínio gratuito via sslip.io (mais confiável que nip.io para certificados TLS)
-144-22-158-86.sslip.io {
+# Substitua ${DOMAIN} pelo domínio real do Render/Cloudflare antes de usar em producao.
+${DOMAIN} {
     reverse_proxy ecommerce-api:8080
 }

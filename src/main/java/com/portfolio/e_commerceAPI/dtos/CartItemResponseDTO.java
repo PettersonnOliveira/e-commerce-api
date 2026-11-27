@@ -1,10 +1,12 @@
 package com.portfolio.e_commerceAPI.dtos;
 
+import java.math.BigDecimal;
+
 public record CartItemResponseDTO(
         Long id,
         Long productId,
         String productName,
-        Double unitPrice,
+        BigDecimal unitPrice,
         Integer quantity,
-        Double subtotal
+        BigDecimal subtotal
 ) {}

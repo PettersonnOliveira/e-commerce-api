@@ -2,7 +2,15 @@
 
 Aplicação full stack de e-commerce desenvolvida para simular o fluxo de uma loja virtual: cadastro de usuários, autenticação, catálogo de produtos, carrinho e checkout de pedidos.
 
-O projeto é dividido em uma API REST com Spring Boot e uma interface web em React. A API utiliza JWT para autenticação, MySQL para persistência e OpenAPI/Swagger para documentação dos endpoints.
+O projeto é dividido em uma API REST com Spring Boot e uma interface web em React. A API utiliza JWT para autenticação, PostgreSQL para persistência e Flyway para migrações. Swagger/OpenAPI é destinado somente ao desenvolvimento local e fica desabilitado em produção.
+
+## Arquitetura
+
+- **Backend:** Java 21, Spring Boot 4.1.1, Spring Web, Spring Data JPA, Spring Security + JWT (JJWT), Bean Validation, Flyway, PostgreSQL 16 (Aiven), Maven.
+- **Frontend:** React 19, Vite, JavaScript, consumindo a API REST com JWT.
+- **Banco de dados:** PostgreSQL (produção/Aiven) e H2 em memória (testes).
+- **Deploy:** Render (API) e Cloudflare Pages (frontend).
+- **Infraestrutura:** Docker e Docker Compose.
 
 ## Funcionalidades
 
@@ -17,7 +25,7 @@ O projeto é dividido em uma API REST com Spring Boot e uma interface web em Rea
 - Validação de dados de entrada
 - Tratamento global e padronizado de exceções
 - Interface web para clientes e administração
-- Documentação interativa com Swagger UI
+- Documentação interativa com Swagger UI para desenvolvimento local (desabilitada em produção)
 
 ## Tecnologias
 
@@ -30,7 +38,8 @@ O projeto é dividido em uma API REST com Spring Boot e uma interface web em Rea
 - Spring Security
 - JWT (JJWT)
 - Bean Validation
-- MySQL 8
+- PostgreSQL 16 (Aiven)
+- H2 (testes)
 - Maven
 - Springdoc OpenAPI
 
@@ -79,31 +88,47 @@ Para executar o projeto localmente, instale:
 
 - Java 21
 - Node.js e npm
-- MySQL 8, ou Docker Desktop
+- PostgreSQL 16, ou Docker Desktop
 - Git
 
 ## Configuração da API
 
-As propriedades locais ficam em `src/main/resources/application.properties`. Não versione senhas, chaves JWT ou outros segredos reais.
+As propriedades locais ficam em `src/main/resources/application.properties`. Em produção, o datasource é injetado via variáveis de ambiente.
 
-Exemplo de configuração:
+Exemplo de variáveis de ambiente (arquivo `.env` na raiz do projeto, usado apenas localmente):
 
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/ecommerce_db?useSSL=false&serverTimezone=UTC
-spring.datasource.username=root
-spring.datasource.password=sua_senha
-spring.jpa.hibernate.ddl-auto=update
-
-jwt.secret=uma-chave-secreta-longa-e-segura
-jwt.expiration=86400000
+```dotenv
+DB_URL=jdbc:postgresql://localhost:5432/ecommerce_db
+DB_USER=seu_usuario
+DB_PASSWORD=sua_senha
+JWT_SECRET=uma-chave-secreta-longa-e-segura
+ADMIN_EMAIL=admin@sistema.com
+ADMIN_PASSWORD=sua_senha_admin
+CORS_ALLOWED_ORIGINS=http://localhost:5173
 ```
 
-As propriedades também podem ser sobrescritas por variáveis de ambiente do Spring, por exemplo:
+As variáveis também podem ser sobrescritas diretamente no ambiente do Spring, por exemplo:
 
 ```powershell
-$env:SPRING_DATASOURCE_PASSWORD="sua_senha"
+$env:DB_URL="jdbc:postgresql://localhost:5432/ecommerce_db"
+$env:DB_USER="seu_usuario"
+$env:DB_PASSWORD="sua_senha"
 $env:JWT_SECRET="uma-chave-secreta-longa-e-segura"
+$env:CORS_ALLOWED_ORIGINS="http://localhost:5173"
 ```
+
+## Variáveis de ambiente
+
+| Variável | Descrição | Obrigatória |
+|---|---|---|
+| `DB_URL` | URL de conexão PostgreSQL (Aiven em produção) | Sim |
+| `DB_USER` | Usuário do banco PostgreSQL | Sim |
+| `DB_PASSWORD` | Senha do banco PostgreSQL | Sim |
+| `JWT_SECRET` | Chave secreta JWT (mínimo de 32 caracteres) | Sim |
+| `ADMIN_EMAIL` | E-mail do administrador seed | Não |
+| `ADMIN_PASSWORD` | Senha do administrador seed (se vazia, o seed é ignorado) | Não |
+| `CORS_ALLOWED_ORIGINS` | Origens CORS permitidas para a API, separadas por vírgula | Sim em produção |
+| `VITE_API_URL` | URL base da API usada pelo frontend durante o build do Vite | Sim no deploy do frontend; não em desenvolvimento local |
 
 ## Executando localmente
 
@@ -114,23 +139,27 @@ git clone https://github.com/PettersonnOliveira/e-commerce-api.git
 cd e-commerce-api
 ```
 
-### 2. Iniciar a API
+### 2. Configurar o ambiente local
+
+Crie o arquivo `.env` na raiz do projeto a partir do `.env.example` e preencha as variáveis (ver seção [Variáveis de ambiente](#variáveis-de-ambiente)).
+
+### 3. Iniciar a API
 
 No Linux/macOS:
 
 ```bash
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 No Windows:
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-A API ficará disponível em `http://localhost:8080`.
+A API ficará disponível em `http://localhost:8080`. O perfil `dev` habilita logs locais; Swagger/OpenAPI fica disponível somente fora de produção.
 
-### 3. Iniciar o frontend
+### 4. Iniciar o frontend
 
 Em outro terminal:
 
@@ -142,28 +171,27 @@ npm run dev
 
 A interface ficará disponível em `http://localhost:5173`.
 
-O frontend atualmente está configurado para consumir a API em `http://localhost:8080`. Para utilizar outro endereço em produção, atualize a URL da API no frontend e a origem permitida em `SecurityConfig`.
+Em desenvolvimento local, o frontend usa `http://localhost:8080` por padrão. Em produção, configure `VITE_API_URL` no ambiente de build do Cloudflare Pages e permita a origem do site em `CORS_ALLOWED_ORIGINS` na API.
 
 ## Executando com Docker Compose
 
-O `docker-compose.yml` sobe o MySQL e a API. Como o `Dockerfile` copia o JAR gerado pelo Maven, gere o artefato antes do build:
+O `docker-compose.yml` sobe o PostgreSQL 16 e a API (com proxy reverso Caddy). O próprio `Dockerfile` compila e empacota a API:
 
 ```bash
-./mvnw clean package -DskipTests
 docker compose up --build
 ```
 
 No Windows:
 
 ```powershell
-.\mvnw.cmd clean package -DskipTests
 docker compose up --build
 ```
 
 Com Docker Compose:
 
-- API: `http://localhost:8081`
-- MySQL: `localhost:3307`
+- Proxy reverso (Caddy): `http://localhost` (HTTPS na porta 443)
+- API (direto): `http://localhost:8080`
+- PostgreSQL: `127.0.0.1:5432` (bind no loopback)
 - Banco dentro da rede Docker: `ecommerce_db`
 
 Para encerrar os containers:
@@ -172,20 +200,18 @@ Para encerrar os containers:
 docker compose down
 ```
 
-Para remover também os dados persistidos do MySQL:
+Para remover também os dados persistidos do PostgreSQL:
 
 ```bash
 docker compose down -v
 ```
 
-## Documentação da API
+## Documentação da API (somente local)
 
-Com a API em execução, acesse:
+Swagger UI e OpenAPI não estão habilitados em produção. Para consultar a documentação localmente, inicie a API fora do perfil `prod` (por exemplo, usando o perfil `dev`) e acesse:
 
 - Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 - Especificação OpenAPI: `http://localhost:8080/v3/api-docs`
-
-Quando a API estiver sendo executada pelo Docker Compose, substitua a porta `8080` por `8081`.
 
 ## Principais endpoints
 
@@ -195,7 +221,7 @@ Todas as rotas abaixo exigem o header `Authorization: Bearer <token>`, exceto qu
 
 | Método | Endpoint | Acesso | Descrição |
 |---|---|---|---|
-| `POST` | `/users/register` | Público | Cadastra um usuário |
+| `POST` | `/auth/register` | Público | Cadastra um usuário |
 | `POST` | `/auth/login` | Público | Autentica e retorna um JWT |
 | `GET` | `/users` | Autenticado | Lista usuários |
 | `GET` | `/users/{id}` | Autenticado | Busca um usuário |
@@ -220,7 +246,7 @@ Exemplo de login:
 | `POST` | `/products` | Autenticado | Cadastra um produto |
 | `PUT` | `/products/{id}` | Autenticado | Atualiza um produto |
 | `DELETE` | `/products/{id}` | Autenticado | Remove um produto |
-| `GET` | `/categories` | Autenticado | Lista categorias |
+| `GET` | `/categories` | Público | Lista categorias |
 | `POST` | `/categories` | Autenticado | Cadastra uma categoria |
 | `PUT` | `/categories/{id}` | Autenticado | Atualiza uma categoria |
 | `DELETE` | `/categories/{id}` | Autenticado | Remove uma categoria |
@@ -269,18 +295,32 @@ npm run lint
 npm run build
 ```
 
+## Deploy
+
+### API (Render + Docker)
+
+O `Dockerfile` na raiz usa um build multi-stage (Maven + JRE). No Render, crie um Web Service usando o Dockerfile do repositório; o Render faz o build e inicia o container pelo `ENTRYPOINT` já configurado. O container ativa o perfil `prod`, que desabilita Swagger/OpenAPI.
+
+Configure no ambiente do serviço `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` e `CORS_ALLOWED_ORIGINS`. `DB_URL` deve ser a URL JDBC do PostgreSQL fornecida pelo Aiven, normalmente com `sslmode=require`; `JWT_SECRET` deve ter pelo menos 32 caracteres. `ADMIN_EMAIL` e `ADMIN_PASSWORD` são opcionais para provisionar o administrador inicial. Não configure `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` ou `SPRING_DATASOURCE_PASSWORD`: a aplicação lê as variáveis `DB_*`.
+
+### Frontend (Cloudflare Pages)
+
+- Build command: `npm run build`
+- Publish directory: `dist`
+- Variável de ambiente obrigatória: `VITE_API_URL=https://<sua-api>.onrender.com`
+
 ## Checklist para deploy
 
 Antes de publicar a aplicação:
 
-1. Configure uma instância MySQL de produção.
-2. Defina `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` como variáveis secretas.
+1. Configure uma instância PostgreSQL de produção.
+2. Defina `DB_URL`, `DB_USER` e `DB_PASSWORD` como variáveis secretas do serviço da API.
 3. Substitua `JWT_SECRET` por uma chave longa, aleatória e exclusiva.
-4. Configure a URL pública da API no frontend.
-5. Atualize as origens CORS permitidas em `SecurityConfig`.
-6. Desative logs de debug e o DevTools em produção.
-7. Execute os testes e o build antes de criar a imagem Docker.
-8. Não exponha a porta do banco de dados publicamente sem necessidade.
+4. Configure `ADMIN_EMAIL` e `ADMIN_PASSWORD` se for necessário criar o administrador inicial.
+5. Configure `VITE_API_URL` no Cloudflare Pages com a URL pública da API.
+6. Configure `CORS_ALLOWED_ORIGINS` na API com a origem do frontend publicado.
+7. Confirme que o serviço está usando o perfil `prod`; o Dockerfile já o ativa.
+8. Execute os testes e o build antes do deploy e não exponha a porta do banco de dados publicamente sem necessidade.
 
 ## Licença
 

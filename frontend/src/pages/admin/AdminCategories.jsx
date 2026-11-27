@@ -118,7 +118,7 @@ export default function AdminCategories() {
         <div>
           <h2>Gerenciamento de Categorias</h2>
           <p className="admin-page-description">
-            Organize as divisões e departamentos de produtos da NEXUS STORE.
+            Organize as divisões e departamentos de produtos da Hive Supply.
           </p>
         </div>
         <button

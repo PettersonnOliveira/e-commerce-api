@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -52,7 +53,7 @@ public class CartService {
                 .orElse(null);
 
         if (cart == null) {
-            return new CartResponseDTO(null, List.of(), 0.0);
+            return new CartResponseDTO(null, List.of(), BigDecimal.ZERO);
         }
 
         return toResponseDTO(cart);
@@ -165,8 +166,8 @@ public class CartService {
                 .stream()
                 .map(item -> {
 
-                    Double subtotal =
-                            item.getProduct().getPrice() * item.getQuantity();
+                    BigDecimal subtotal =
+                            item.getProduct().getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
 
                     return new CartItemResponseDTO(
                             item.getId(),
@@ -179,9 +180,9 @@ public class CartService {
                 })
                 .toList();
 
-        Double total = items.stream()
-                .mapToDouble(CartItemResponseDTO::subtotal)
-                .sum();
+        BigDecimal total = items.stream()
+                .map(CartItemResponseDTO::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new CartResponseDTO(
                 cart.getId(),

@@ -1,23 +1,22 @@
 services:
-  ecommerce-mysql:
-    image: mysql:8.0
-    container_name: ecommerce-mysql
+  ecommerce-db:
+    image: postgres:16-alpine
+    container_name: ecommerce-db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ecommerce_db
-      MYSQL_USER: ${DB_USERNAME:-ecommerce_app}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ecommerce_db
+      POSTGRES_USER: ${DB_USER:-ecommerce_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
       # Vinculado estritamente ao loopback para nao expor a porta publicamente na internet
-      - "127.0.0.1:3307:3306"
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ecommerce_app} -d ecommerce_db"]
       interval: 5s
       timeout: 5s
       retries: 10
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - ecommerce-network
 
@@ -26,18 +25,20 @@ services:
     container_name: ecommerce-api
     restart: unless-stopped
     ports:
-      # Restrito ao loopback — acesso público somente via Caddy
+      # Restrito ao loopback — acesso público somente via proxy reverso/Caddy
       - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:mysql://ecommerce-mysql:3306/ecommerce_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-ecommerce_app}
+      DB_URL: jdbc:postgresql://ecommerce-db:5432/ecommerce_db
+      DB_USER: ${DB_USER:-ecommerce_app}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-      JAVA_OPTS: "-XX:MaxRAMPercentage=75.0"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@sistema.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      JAVA_OPTS: "-Xmx384m -XX:+UseSerialGC"
     depends_on:
-      ecommerce-mysql:
+      ecommerce-db:
         condition: service_healthy
     networks:
       - ecommerce-network
@@ -64,6 +65,6 @@ networks:
     driver: bridge
 
 volumes:
-  mysql_data:
+  postgres_data:
   caddy_data:
   caddy_config:

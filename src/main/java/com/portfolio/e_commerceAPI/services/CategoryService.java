@@ -7,6 +7,7 @@ import com.portfolio.e_commerceAPI.dtos.CategoryUpdateDTO;
 import com.portfolio.e_commerceAPI.entities.Category;
 import com.portfolio.e_commerceAPI.repositories.CategoryRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -18,23 +19,27 @@ public class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
+    @Transactional
     public CategoryResponseDTO create(CategoryRequestDTO inputData){
         Category category = new Category(inputData);
         Category categorySalva = categoryRepository.save(category);
         return new CategoryResponseDTO(categorySalva);
     }
+    @Transactional(readOnly = true)
     public List<CategoryResponseDTO> listAll(){
        List<Category> categories = categoryRepository.findAll();
        return categories.stream()
                .map(CategoryResponseDTO::new)
                .toList();
     }
+    @Transactional(readOnly = true)
     public CategoryResponseDTO findById(Long id){
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
         return new CategoryResponseDTO(category);
     }
+    @Transactional
     public CategoryResponseDTO update(Long id, CategoryUpdateDTO inputData){
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
@@ -44,6 +49,7 @@ public class CategoryService {
         Category categoryAtualizada = categoryRepository.save(category);
         return new CategoryResponseDTO(categoryAtualizada);
     }
+    @Transactional
     public void delete(Long id){
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));

@@ -9,7 +9,9 @@ import com.portfolio.e_commerceAPI.entities.Product;
 import com.portfolio.e_commerceAPI.repositories.CategoryRepository;
 import com.portfolio.e_commerceAPI.repositories.ProductRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -23,6 +25,7 @@ public class ProductService {
         this.categoryRepository = categoryRepository;
     }
 
+    @Transactional
     public ProductResponseDTO create(ProductRequestDTO inputData){
         Long categoryId = inputData.categoryId();
         Category category = categoryRepository.findById(categoryId)
@@ -33,17 +36,20 @@ public class ProductService {
         Product productSalva = productRepository.save(product);
         return new ProductResponseDTO(productSalva);
     }
+    @Transactional(readOnly = true)
     public List<ProductResponseDTO> listAll(){
         List<Product> products = productRepository.findAll();
         return products.stream()
                 .map(ProductResponseDTO::new)
                 .toList();
     }
+    @Transactional(readOnly = true)
     public ProductResponseDTO findById(Long id){
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado"));
         return new ProductResponseDTO(product);
     }
+    @Transactional
     public ProductResponseDTO update(Long id, ProductUpdateDTO inputData){
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado"));
@@ -61,6 +67,7 @@ public class ProductService {
 
         return new ProductResponseDTO(productAtualizada);
     }
+    @Transactional
     public void delete(Long id){
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Produto não encontrado"));

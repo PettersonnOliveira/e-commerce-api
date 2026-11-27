@@ -3,17 +3,22 @@ package com.portfolio.e_commerceAPI.entities;
 import com.portfolio.e_commerceAPI.dtos.ProductUpdateDTO;
 import com.portfolio.e_commerceAPI.dtos.ProductRequestDTO;
 import jakarta.persistence.*;
-
+import java.math.BigDecimal;
 import java.util.Objects;
+
 @Entity
 @Table(name = "products")
 public class Product {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private long version;
+
     private String name;
     private String description;
-    private Double price;
+    private BigDecimal price;
     private Integer stock;
 
     @ManyToOne
@@ -60,11 +65,11 @@ public class Product {
         this.description = description;
     }
 
-    public Double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 

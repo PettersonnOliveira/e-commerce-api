@@ -1,11 +1,12 @@
 package com.portfolio.e_commerceAPI.dtos;
 
 import com.portfolio.e_commerceAPI.entities.OrderItem;
+import java.math.BigDecimal;
 
 public record OrderItemSummaryDTO(
         Long id,
         Integer quantity,
-        Double price,
+        BigDecimal price,
         Long productId,
         String productName
 ) {

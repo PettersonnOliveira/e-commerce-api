@@ -3,6 +3,7 @@ package com.portfolio.e_commerceAPI.dtos;
 import com.portfolio.e_commerceAPI.entities.Order;
 import com.portfolio.e_commerceAPI.entities.enums.OrderStatus;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -11,7 +12,7 @@ public record OrderResponseDTO(
         OrderStatus status,
         LocalDateTime createdAt,
         List<OrderItemSummaryDTO> items,
-        Double total
+        BigDecimal total
 ) {
 
     public OrderResponseDTO(Order inputData) {

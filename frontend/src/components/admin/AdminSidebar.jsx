@@ -10,7 +10,7 @@ export default function AdminSidebar({ currentTab, onSelectTab, onBackToStore, i
     <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
       <div className="admin-sidebar-header">
         <div className="admin-brand">
-          NEXUS<span>STORE</span>
+          Hive Supply
           <span className="admin-brand-badge">ADMIN</span>
         </div>
       </div>
