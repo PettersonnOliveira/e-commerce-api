@@ -10,10 +10,27 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Component
 @Order(2)
 public class CatalogSeedConfig implements CommandLineRunner {
+
+    private static final Map<String, String> IMAGE_URLS = Map.ofEntries(
+            Map.entry("mouse sem fio hive glide pro", "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=700"),
+            Map.entry("teclado mecanico hive tactile 75", "https://images.unsplash.com/photo-1777259113729-9bda92fb8ce8?w=700"),
+            Map.entry("mousepad hive control xl", "https://images.unsplash.com/photo-1587749091716-f7b291a87f87?w=700"),
+            Map.entry("headset hive sound core", "https://images.unsplash.com/photo-1610041321327-b794c052db27?w=700"),
+            Map.entry("fone de ouvido hive buds air", "https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?w=700"),
+            Map.entry("caixa de som hive pulse 20", "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=700"),
+            Map.entry("monitor hive vision 27", "https://images.unsplash.com/photo-1666771410140-0573b232426e?w=700"),
+            Map.entry("webcam hive clear 1080p", "https://images.unsplash.com/photo-1760348213920-d2a90ed705fd?w=700"),
+            Map.entry("suporte para monitor hive ergo", "https://images.unsplash.com/photo-1705747075445-9b93f4d0984f?w=700"),
+            Map.entry("hub usb-c hive 7 em 1", "https://images.unsplash.com/photo-1760462787555-f879bac5917d?w=700"),
+            Map.entry("carregador gan hive 65w", "https://images.unsplash.com/photo-1763161786687-43d0c9babdf0?w=700"),
+            Map.entry("organizador de cabos hive desk", "https://images.unsplash.com/photo-1760348213270-7cd00b8c3405?w=700")
+    );
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
@@ -25,17 +42,22 @@ public class CatalogSeedConfig implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (categoryRepository.count() != 0 || productRepository.count() != 0) {
+        if (categoryRepository.count() == 0 && productRepository.count() == 0) {
+            seedCatalog();
+        } else {
             System.out.println("Catalogo ja possui dados; seed de catalogo ignorado");
-            return;
         }
 
+        backfillImageUrls();
+    }
+
+    private void seedCatalog() {
         Category perifericos = saveCategory("Perifericos");
         Category audio = saveCategory("Audio");
         Category setupMonitores = saveCategory("Setup & Monitores");
         Category acessorios = saveCategory("Acessorios");
 
-        saveProducts(List.of(
+        productRepository.saveAll(List.of(
                 product("Mouse Sem Fio Hive Glide Pro", "Mouse sem fio ergonomico com sensor de 26.000 DPI, 6 botoes programaveis, bateria de longa duracao e carregamento USB-C.", new BigDecimal("349.90"), 25, perifericos),
                 product("Teclado Mecanico Hive Tactile 75", "Teclado mecanico compacto 75% com switches tactis, keycaps PBT doubleshot, RGB por tecla e conexao tri-mode (2.4GHz, Bluetooth e USB-C).", new BigDecimal("549.90"), 18, perifericos),
                 product("Mousepad Hive Control XL", "Mousepad em tecido microfibra com base de borracha antiderrapante, tamanho 900x400mm e acabamento para controle preciso.", new BigDecimal("89.90"), 40, perifericos),
@@ -53,6 +75,30 @@ public class CatalogSeedConfig implements CommandLineRunner {
         System.out.println("Seed de catalogo concluido: " + categoryRepository.count() + " categorias e " + productRepository.count() + " produtos criados");
     }
 
+    private void backfillImageUrls() {
+        List<Product> products = productRepository.findAll();
+        boolean updated = false;
+
+        for (Product product : products) {
+            if (product.getImageUrl() == null || product.getImageUrl().isBlank()) {
+                String imageUrl = IMAGE_URLS.get(normalizeName(product.getName()));
+                if (imageUrl != null) {
+                    product.setImageUrl(imageUrl);
+                    updated = true;
+                }
+            }
+        }
+
+        if (updated) {
+            productRepository.saveAll(products);
+            System.out.println("Seed de catalogo: imageUrl preenchida para produtos existentes");
+        }
+    }
+
+    private String normalizeName(String name) {
+        return name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+    }
+
     private Category saveCategory(String name) {
         Category category = new Category();
         category.setName(name);
@@ -65,11 +111,8 @@ public class CatalogSeedConfig implements CommandLineRunner {
         product.setDescription(description);
         product.setPrice(price);
         product.setStock(stock);
+        product.setImageUrl(IMAGE_URLS.get(normalizeName(name)));
         product.setCategory(category);
         return product;
-    }
-
-    private void saveProducts(List<Product> products) {
-        productRepository.saveAll(products);
     }
 }

@@ -9,26 +9,41 @@ import AdminOrders from './pages/admin/AdminOrders'
 
 import { API_URL, REQUEST_TIMEOUT } from './services/api'
 
-const productImages = {
-  1: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700',
-  2: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700',
-  3: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=700',
-  4: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700',
-  5: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700',
-  6: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700',
-  7: 'https://images.unsplash.com/photo-1543076447-215ad9ba6923?w=700',
-  8: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=700',
-  9: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700',
-  10: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=700',
-  11: 'https://images.unsplash.com/photo-1622560480654-d96214fdc887?w=700',
-  12: 'https://images.unsplash.com/photo-1622560480654-d96214fdc887?w=700',
-}
-
 const formatPrice = (price) =>
   Number(price).toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
   })
+
+function getInitials(name) {
+  return (name || '?')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase()
+}
+
+function ProductImage({ src, name, className = '' }) {
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+
+  if (!src || failed) {
+    return (
+      <div className={`product-image-fallback ${className}`} role="img" aria-label={name}>
+        <span className="fallback-initials">{getInitials(name)}</span>
+        <span className="fallback-name">{name}</span>
+      </div>
+    )
+  }
+
+  return <img src={src} alt={name} onError={() => setFailed(true)} />
+}
 
 async function apiRequest(path, options = {}) {
   const token = localStorage.getItem('token')
@@ -598,7 +613,10 @@ function App() {
                 <h2>Produtos do pedido</h2>
                 {(selectedOrder.items || []).map((item) => (
                   <article className="order-item" key={item.id}>
-                    <img src={productImages[item.productId] || 'https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=300'} alt={item.productName} />
+                    <ProductImage
+                      src={products.find((p) => p.id === item.productId)?.imageUrl}
+                      name={item.productName}
+                    />
                     <div className="order-item-info"><strong>{item.productName}</strong><span>Quantidade: {item.quantity}</span><span>Valor unitário: {formatPrice(item.price)}</span></div>
                     <strong>{formatPrice(Number(item.price) * Number(item.quantity))}</strong>
                   </article>
@@ -727,12 +745,9 @@ function App() {
                     {filteredProducts.map((product) => (
                       <article className="product-card" key={product.id}>
                         <div className="product-image">
-                          <img
-                            src={
-                              productImages[product.id] ||
-                              'https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=700'
-                            }
-                            alt={product.name}
+                          <ProductImage
+                            src={product.imageUrl}
+                            name={product.name}
                           />
 
                           <button
@@ -911,12 +926,9 @@ function App() {
                 <div className="cart-items">
                   {cart.items.map((item) => (
                     <article className="cart-item" key={item.id}>
-                      <img
-                        src={
-                          productImages[item.productId] ||
-                          'https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=300'
-                        }
-                        alt={item.productName}
+                      <ProductImage
+                        src={products.find((p) => p.id === item.productId)?.imageUrl}
+                        name={item.productName}
                       />
 
                       <div className="cart-item-info">

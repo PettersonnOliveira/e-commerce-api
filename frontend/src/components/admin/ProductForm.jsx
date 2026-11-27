@@ -6,6 +6,7 @@ export default function ProductForm({ isOpen, onClose, onSave, productToEdit, ca
   const [price, setPrice] = useState('')
   const [stock, setStock] = useState('')
   const [categoryId, setCategoryId] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
   const [formError, setFormError] = useState('')
 
   const isEditing = Boolean(productToEdit)
@@ -17,12 +18,14 @@ export default function ProductForm({ isOpen, onClose, onSave, productToEdit, ca
       setPrice(String(productToEdit.price ?? ''))
       setStock(String(productToEdit.stock ?? ''))
       setCategoryId(String(productToEdit.category?.id || ''))
+      setImageUrl(productToEdit.imageUrl || '')
     } else {
       setName('')
       setDescription('')
       setPrice('')
       setStock('')
       setCategoryId(categories.length > 0 ? String(categories[0].id) : '')
+      setImageUrl('')
     }
     setFormError('')
   }, [productToEdit, isOpen, categories])
@@ -54,12 +57,19 @@ export default function ProductForm({ isOpen, onClose, onSave, productToEdit, ca
       return
     }
 
+    const trimmedImageUrl = imageUrl.trim()
+    if (trimmedImageUrl && !/^https?:\/\//i.test(trimmedImageUrl)) {
+      setFormError('A URL da imagem deve começar com http:// ou https://.')
+      return
+    }
+
     onSave({
       name: name.trim(),
       description: description.trim(),
       price: Number(price),
       stock: Number(stock),
       categoryId: Number(categoryId),
+      imageUrl: trimmedImageUrl || null,
     })
   }
 
@@ -158,6 +168,19 @@ export default function ProductForm({ isOpen, onClose, onSave, productToEdit, ca
                   ))
                 )}
               </select>
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="prod-image-url">URL da Imagem (opcional)</label>
+              <input
+                id="prod-image-url"
+                type="url"
+                className="admin-form-input"
+                placeholder="https://exemplo.com/imagem.jpg"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                disabled={loading}
+              />
             </div>
           </div>
 

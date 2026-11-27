@@ -9,6 +9,7 @@ public record ProductResponseDTO(
         String description,
         BigDecimal price,
         Integer stock,
+        String imageUrl,
         CategoryResponseDTO category
 ) {
     public ProductResponseDTO(Product inputData) {
@@ -18,6 +19,7 @@ public record ProductResponseDTO(
                 inputData.getDescription(),
                 inputData.getPrice(),
                 inputData.getStock(),
+                inputData.getImageUrl(),
                 new CategoryResponseDTO(inputData.getCategory())
         );
     }

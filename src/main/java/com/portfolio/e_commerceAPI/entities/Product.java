@@ -20,6 +20,7 @@ public class Product {
     private String description;
     private BigDecimal price;
     private Integer stock;
+    private String imageUrl;
 
     @ManyToOne
     @JoinColumn(name = "category_id")
@@ -33,12 +34,14 @@ public class Product {
         this.description = inputData.description();
         this.price = inputData.price();
         this.stock = inputData.stock();
+        this.imageUrl = inputData.imageUrl();
     }
     public Product(ProductUpdateDTO inputData) {
         this.name = inputData.name();
         this.description = inputData.description();
         this.price = inputData.price();
         this.stock = inputData.stock();
+        this.imageUrl = inputData.imageUrl();
     }
 
     public Long getId() {
@@ -79,6 +82,14 @@ public class Product {
 
     public void setStock(Integer stock) {
         this.stock = stock;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public Category getCategory() {

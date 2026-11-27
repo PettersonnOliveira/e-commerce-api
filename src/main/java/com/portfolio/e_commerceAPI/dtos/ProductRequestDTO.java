@@ -20,6 +20,8 @@ public record ProductRequestDTO(
         Integer stock,
 
         @NotNull(message = "A categoria é obrigatória")
-        Long categoryId
+        Long categoryId,
+
+        String imageUrl
 ) {
 }

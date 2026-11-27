@@ -61,6 +61,7 @@ public class ProductService {
         product.setDescription(inputData.description());
         product.setPrice(inputData.price());
         product.setStock(inputData.stock());
+        product.setImageUrl(inputData.imageUrl());
         product.setCategory(category);
 
         Product productAtualizada = productRepository.save(product);
